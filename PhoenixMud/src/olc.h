@@ -66,7 +66,7 @@
 #define NUM_ZONE_FLAGS          8
 #define NUM_ZONE_STATUS         5
 #define NUM_ZONE_SOURCE         4
-#define NUM_ZONE_CONTINENT      8
+#define NUM_ZONE_CONTINENT      9
 
 /*
  * Define this to how many MobProg scripts you have.

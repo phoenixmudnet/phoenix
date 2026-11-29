@@ -146,6 +146,18 @@ extern room_rnum top_of_world;
 #define ZONE_OCEAN      4
 #define ZONE_ARCTIC     5
 #define ZONE_OTHER_GOD  6
+#define ZONE_TALAM      7
+#define ZONE_ASHMARK    8
+
+/*
+ * Ashmark (continent 8). Its zones are built but not in zon/index until the
+ * deploy that turns the continent on, so every use of these checks that the
+ * room or object exists: until then the game runs as it does without them.
+ */
+#define ASHMARK_HOMETOWN   40001  /* Pyreholm's temple: hometown F, start and recall */
+#define ASHMARK_DONATION   40002  /* the Almonry */
+#define ASHMARK_PET_SHOP   40031  /* the kennel; its pets stand in 40032 */
+#define ASHMARK_BANK       40034  /* the teller in the counting house */
 
 /* public procedures in db.c */
 void	boot_db(void);
