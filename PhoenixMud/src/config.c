@@ -164,7 +164,8 @@ room_vnum frozen_start_room = 1259;
  * do_drop of act.item.c if you change the number of non-NOWHERE
  * donation rooms.
  */
-room_vnum donation_rooms[] = {3063,8402,10096,5510,17609,16220,1122,22068,23336,-1};
+room_vnum donation_rooms[] = {3063,8402,10096,5510,17609,16220,1122,22068,23336,-1,
+                              -1 /* a spare: Ashmark's almonry joins at boot (spec_assign.c) */};
 int num_donation = 9;
 
 /****************************************************************************/

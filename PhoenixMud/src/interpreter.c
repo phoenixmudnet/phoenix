@@ -80,7 +80,9 @@ extern int top_of_zone_table;	/*. db.c . */
 extern int xap_objs;
 extern struct queue_event *command_queue;
 extern int free_rent;
-extern const char *hometown_menu;
+extern const char *hometown_menu_head;
+extern const char *hometown_menu_ashmark;
+extern const char *hometown_menu_tail;
 extern const char *hometown_prompt;
 
 /* external functions */
@@ -2367,6 +2369,16 @@ static void acct_apply_verb(struct descriptor_data *d, int pick)
 	}
 }
 
+/* The hometown menu: the five towns, then Pyreholm once Ashmark's zones are
+ * loaded, then the advice. Without Pyreholm the bytes are the old menu's. */
+static void send_hometown_menu(struct descriptor_data *d)
+{
+	send_to_char(d->character, "%s", hometown_menu_head);
+	if (real_room(ASHMARK_HOMETOWN) != NOWHERE)
+		send_to_char(d->character, "%s", hometown_menu_ashmark);
+	send_to_char(d->character, "%s", hometown_menu_tail);
+}
+
 void nanny(struct descriptor_data *d, char *argu)
 {
 	int player_i, load_result;
@@ -3006,7 +3018,7 @@ void nanny(struct descriptor_data *d, char *argu)
 
 		if (!d->first_time) {
 			send_to_char(d->character, "\r\n");
-			send_to_char(d->character, "%s", hometown_menu);
+			send_hometown_menu(d);
 			SEND_TO_Q(d, "%s%c%c", hometown_prompt, IAC, GA);
 			STATE(d) = CON_HOME_TOWN;
 		} else {
@@ -3063,10 +3075,18 @@ void nanny(struct descriptor_data *d, char *argu)
 		case 'E':
 			GET_HOME(d->character) = 17801;
 			break;
+		case 'F':
+			/* Pyreholm, once Ashmark's zones are loaded; until then F is
+			 * no hometown, as before. */
+			if (real_room(ASHMARK_HOMETOWN) != NOWHERE) {
+				GET_HOME(d->character) = ASHMARK_HOMETOWN;
+				break;
+			}
+			/* fall through */
 		default:
 			send_to_char(d->character,
 				     "That is not a valid hometown!\r\n\r\n");
-			send_to_char(d->character, "%s", hometown_menu);
+			send_hometown_menu(d);
 			SEND_TO_Q(d, "%s%c%c", hometown_prompt, IAC, GA);
 			return;
 		}

@@ -226,6 +226,7 @@ const char *zone_continent[][2] = {
    {"Arctic","&w"},
    {"Other/God","&b"},
    {"Talam","&W"},
+   {"Ashmark","&r"},
    {"\n","\n"}
 };
 
@@ -2808,7 +2809,7 @@ const char *hometown_menu =
 "\r\n";
 */
 
-const char *hometown_menu =
+const char *hometown_menu_head =
 "Please choose a home town:\r\n"
 "\r\n"
 "  A. Aethelfyrd   - A civilized merchant city not far from the coast of Aglaron.\r\n"
@@ -2816,7 +2817,14 @@ const char *hometown_menu =
 "  C. Ixchal       - A mystic city of ancient gods on the far rainforest continent of Talam'.\r\n"
 "  D. Keorc Koilos - The city of Drow and Dwarf, located in the vast and silent Underdark (\x1B[0;31mAdvanced\x1\
 B[0;0m).\r\n"
-"  E. Naraka       - A bustling coastal city in the far reaches of Aglaron (\x1B[0;31mAdvanced\x1B[0;0m).\r\n"
+"  E. Naraka       - A bustling coastal city in the far reaches of Aglaron (\x1B[0;31mAdvanced\x1B[0;0m).\r\n";
+
+/* Shown between E and the advice once Pyreholm's temple exists (interpreter.c
+ * send_hometown_menu); without it the menu is the five towns, as before. */
+const char *hometown_menu_ashmark =
+"  F. Pyreholm     - A city of black stone between the ash fields and the sea, on the continent of Ashmark.\r\n";
+
+const char *hometown_menu_tail =
 "\r\n"
 "We STRONGLY recommend Heliopolis as a home town.  Choose another at your own risk!\r\n"
 "\r\n";

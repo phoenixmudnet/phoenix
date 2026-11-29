@@ -28,6 +28,7 @@ extern struct index_data *mob_index;
 extern struct index_data *obj_index; 
 extern int dts_are_dumps; 
 extern room_vnum donation_rooms[];
+extern int num_donation;
 extern char *class_abbrevs[]; 
 extern  char *race_abbrevs[];
 extern struct char_data *mob_proto; 
@@ -481,6 +482,11 @@ void assign_objects(void)
 /*    ASSIGNOBJ(3036, bank);  *//* cashcard */ 
    ASSIGNOBJ(35, portal); /* portal  */ 
    ASSIGNOBJ(ROULETTE_WHEEL,roulette); /*Kendear's roulette wheel*/
+
+   /* Ashmark's teller, once its zones are loaded: assigned only if it exists,
+    * so a world without Ashmark boots as before (no SYSERR line). */
+   if (real_object(ASHMARK_BANK) >= 0)
+      ASSIGNOBJ(ASHMARK_BANK, bank);
 } 
  
 extern SPECIAL(gremort_attributes_check_proc);
@@ -496,6 +502,8 @@ void assign_rooms(void)
    ASSIGNROOM(3030, dump); 
    ASSIGNROOM(3031, pet_shops); 
    ASSIGNROOM(5530, pet_shops); 
+   if (real_room(ASHMARK_PET_SHOP) != NOWHERE)   /* Ashmark, once loaded */
+      ASSIGNROOM(ASHMARK_PET_SHOP, pet_shops);
 
    ASSIGNROOM(GREMORT_EXAM_PART1_ROOM_VNUM, gremort_attributes_check_proc);
    ASSIGNROOM(GREMORT_EXAM_PART2_ROOM_VNUM, gremort_exam_trivia_proc);
@@ -508,6 +516,13 @@ void assign_rooms(void)
       for (i = 0; i < top_of_world; i++) 
 	 if (ROOM_FLAGGED(i, ROOM_DEATH))
 	    world[i].func = dump; 
+   /* Ashmark's almonry joins the donation rooms once its zone is loaded.
+    * Until then the list, and the donate roll over it, are as before. */
+   if (real_room(ASHMARK_DONATION) != NOWHERE && num_donation == 9)
+      {
+      donation_rooms[num_donation++] = ASHMARK_DONATION;
+      donation_rooms[num_donation] = -1;
+      }
    for(i=0;donation_rooms[i]>0;i++)
       {
       if((RDR=real_room(donation_rooms[i]))!=NOWHERE)
