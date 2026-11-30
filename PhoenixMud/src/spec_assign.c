@@ -483,10 +483,13 @@ void assign_objects(void)
    ASSIGNOBJ(35, portal); /* portal  */ 
    ASSIGNOBJ(ROULETTE_WHEEL,roulette); /*Kendear's roulette wheel*/
 
-   /* Ashmark's teller, once its zones are loaded: assigned only if it exists,
-    * so a world without Ashmark boots as before (no SYSERR line). */
+   /* Ashmark's tellers (Pyreholm's counting house, Last Ember's strongroom),
+    * once its zones are loaded: each assigned only if it exists, so a world
+    * without Ashmark boots as before (no SYSERR line). */
    if (real_object(ASHMARK_BANK) >= 0)
       ASSIGNOBJ(ASHMARK_BANK, bank);
+   if (real_object(ASHMARK_EMBER_BANK) >= 0)
+      ASSIGNOBJ(ASHMARK_EMBER_BANK, bank);
 } 
  
 extern SPECIAL(gremort_attributes_check_proc);

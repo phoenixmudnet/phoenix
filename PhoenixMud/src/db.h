@@ -158,6 +158,7 @@ extern room_rnum top_of_world;
 #define ASHMARK_DONATION   40002  /* the Almonry */
 #define ASHMARK_PET_SHOP   40031  /* the kennel; its pets stand in 40032 */
 #define ASHMARK_BANK       40034  /* the teller in the counting house */
+#define ASHMARK_EMBER_BANK 43002  /* Last Ember's strongroom ledger */
 
 /* public procedures in db.c */
 void	boot_db(void);
