@@ -1234,7 +1234,9 @@ SPECIAL(breath_lightning)
       return FALSE;
    if(number(0,4))
       return TRUE;
-   call_magic(ch, NULL, NULL,NULL,NULL, SPELL_LIGHTNING_BREATH,number(5,10),
+   /* Lightning breath is MAG_DAMAGE, not MAG_AREAS like the other breaths:
+      it needs a victim, and mag_damage returns at once on a NULL one. */
+   call_magic(ch, FIGHTING(ch), NULL,NULL,NULL, SPELL_LIGHTNING_BREATH,number(5,10),
               CAST_BREATH);
    return TRUE;
    }
