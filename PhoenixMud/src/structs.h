@@ -1121,15 +1121,17 @@ struct obj_material_affs
 #define IMM_WHERE_LEVEL 114
 
 /* Divide this number by 100 and that's the highest zone number
- * that will be recorded for exploring. */
-#define EXPLORED_TOP_VNUM 40000
+ * that will be recorded for exploring.  50000 takes in Ashmark's zones
+ * (400-449); a .explored file saved at the old 40000 still reads, its
+ * missing tail as unexplored. */
+#define EXPLORED_TOP_VNUM 50000
 #define EXPLORED_BYTES (1+EXPLORED_TOP_VNUM/8)
 #define EXPLORED_FILE "etc/explored"
 
 /* Persistent identify (4.2): once a player has seen an item's identify
  * block, the object vnum is remembered in a per-player bitmap saved to
  * <name>.known beside <name>.explored. */
-#define KNOWN_TOP_VNUM 40000
+#define KNOWN_TOP_VNUM 50000
 #define KNOWN_BYTES (1+KNOWN_TOP_VNUM/8)
 
 /*
