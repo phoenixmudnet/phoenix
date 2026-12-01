@@ -4221,8 +4221,10 @@ void load_char_ascii(struct char_file_u *ch, char *name)
   /* END main data */
   fclose(fp);  
 
-  /* read explored data */
+  /* read explored data.  Cleared first: a file saved before the bitmap
+   * grew is shorter than EXPLORED_BYTES, and fread leaves the rest. */
   char filename[MAX_STRING_LENGTH];
+  memset(&ch->explored_vnums, 0, EXPLORED_BYTES*sizeof(char));
   sprintf(filename, "etc/players_ascii/%c/%s.explored", buf2[0], buf2);
   fp = fopen(filename, "r");
   if (!fp) {
