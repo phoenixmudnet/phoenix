@@ -34,7 +34,7 @@
 /*. CONFIG DEFINES - these should be in structs.h, but here is easyer.*/
 
 #define NUM_ROOM_FLAGS 		31
-#define NUM_ROOM2_FLAGS         5
+#define NUM_ROOM2_FLAGS         6
 #define NUM_ROOM_SECTORS	15
 #define NUM_TELEPORT            10
 #define NUM_ORE_TYPES           22
