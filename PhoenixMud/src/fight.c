@@ -1388,9 +1388,32 @@ void stop_fighting(struct char_data * ch)
 
 
 
+/* A player who dies in a boss lair is laid in the next room out: through the
+ * lair's first exit with no door, or its first exit if every way has one. */
+static room_rnum lair_corpse_room(struct char_data *ch)
+   {
+   room_rnum room = IN_ROOM(ch), first = NOWHERE, to;
+   int dir;
+
+   if (IS_NPC(ch) || room == NOWHERE || !ROOM2_FLAGGED(room, ROOM2_LAIR))
+      return room;
+   for (dir = 0; dir < NUM_OF_DIRS; dir++)
+      {
+      if (!world[room].dir_option[dir] || (to = world[room].dir_option[dir]->to_room) == NOWHERE ||
+          ROOM2_FLAGGED(to, ROOM2_LAIR) || ROOM_FLAGGED(to, ROOM_DEATH))
+         continue;
+      if (!IS_SET(world[room].dir_option[dir]->exit_info, EX_ISDOOR))
+         return to;
+      if (first == NOWHERE)
+         first = to;
+      }
+   return first == NOWHERE ? room : first;
+   }
+
 void make_corpse(struct char_data * ch, struct char_data * killer)
    {
    struct obj_data *corpse, *o;
+   room_rnum corpse_room;
    struct obj_data *money;
    int i;
    char *buf=get_buffer(512);
@@ -1624,7 +1647,13 @@ void make_corpse(struct char_data * ch, struct char_data * killer)
        }
       } else {
       }*/
-      obj_to_room(corpse, IN_ROOM(ch));
+      corpse_room = lair_corpse_room(ch);
+      if (corpse_room != IN_ROOM(ch))
+         {
+         act("$n's corpse is cast out of the lair.", TRUE, ch, 0, 0, TO_ROOM);
+         send_to_char(ch, "Your corpse is cast out of the lair, into the next room.\r\n");
+         }
+      obj_to_room(corpse, corpse_room);
 
       save_corpses();
       }

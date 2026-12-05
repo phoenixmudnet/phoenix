@@ -167,6 +167,7 @@ const char *room2_bits[] = {
    "NEVER_MOB",
    "GRAFFITI",
    "PLAYER_SHOP",
+   "LAIR",
    "\n"
 };
 

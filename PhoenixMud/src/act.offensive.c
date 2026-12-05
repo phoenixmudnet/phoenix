@@ -577,6 +577,12 @@ ACMD(do_flee)
         send_to_char(ch, "You seem to be stuck!\r\n");
         return;
         }
+    else if(ROOM2_FLAGGED(IN_ROOM(ch),ROOM2_LAIR))
+        {
+        act("$n looks for a way out, but there is none!",TRUE,ch,0,0,TO_ROOM);
+        send_to_char(ch, "There is no way out of this fight!\r\n");
+        return;
+        }
 
     for (i = 0; i < 6; i++)
         {

@@ -505,7 +505,7 @@ ASPELL(spell_teleport)
 
    level = MAX(MIN(level,10), 1);
 
-   if(Z_FLAGGED(IN_ROOM(ch),Z_NO_TELEPORT))
+   if(Z_FLAGGED(IN_ROOM(ch),Z_NO_TELEPORT)||ROOM2_FLAGGED(IN_ROOM(ch),ROOM2_LAIR))
       {
       send_to_char(ch,"Something seems to block your magic!!\r\n");
       return FALSE;
@@ -516,6 +516,7 @@ ASPELL(spell_teleport)
       to_room = number(0, top_of_world);
       }
    while (ROOM_FLAGGED(to_room, ROOM_NO_SUMMON|ROOM_CLAN|ROOM_GODROOM|ROOM_PRIVATE|ROOM_DEATH) ||
+          ROOM2_FLAGGED(to_room, ROOM2_LAIR) ||
           Z_FLAGGED(to_room,Z_NO_TELEPORT) || (IN_ROOM(ch)==to_room));
 
    act("$n slowly fades out of existence and is gone.",
