@@ -75,6 +75,8 @@ def check_added(base, head):
     for row in git("diff", "--no-color", "--unified=0", base, head).splitlines():
         if row.startswith("+++ "):
             path = row[6:] if row.startswith("+++ b/") else row[4:]
+            if path != "/dev/null" and found(path, ANYONE | OWNER_TERMS):
+                out.append(f"{path}: refused name")
         elif row.startswith("@@"):
             line = int(re.search(r"\+(\d+)", row).group(1))
         elif row.startswith("+"):
