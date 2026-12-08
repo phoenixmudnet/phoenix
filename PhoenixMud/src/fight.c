@@ -1410,10 +1410,41 @@ static room_rnum lair_corpse_room(struct char_data *ch)
    return first == NOWHERE ? room : first;
    }
 
+/* A zone's corpse home: its lowest room flagged CORPSE_HOME that is not also
+ * a death trap, a house or a lair. NOWHERE when it has none. */
+static room_rnum zone_corpse_home(zone_rnum zone)
+   {
+   room_rnum r;
+
+   for (r = 0; r <= top_of_world; r++)
+      if (world[r].zone == zone && ROOM2_FLAGGED(r, ROOM2_CORPSE_HOME) &&
+          !ROOM_FLAGGED(r, ROOM_DEATH | ROOM_HOUSE) && !ROOM2_FLAGGED(r, ROOM2_LAIR))
+         return r;
+   return NOWHERE;
+   }
+
+/* Where a player's corpse is laid. In a house it stays. In a zone with a
+ * corpse home it goes there, from anywhere in the zone: such a zone locks its
+ * doors again at each reset, and the way back to a corpse would be shut. Out
+ * of a lair it goes next door. A death in no room, or in room 0, is laid in
+ * 3054 as before. */
+static room_rnum player_corpse_room(struct char_data *ch)
+   {
+   room_rnum room = IN_ROOM(ch), home;
+
+   if (room == NOWHERE || room == 0)
+      return real_room(3054);
+   if (ROOM_FLAGGED(room, ROOM_HOUSE))
+      return room;
+   if ((home = zone_corpse_home(world[room].zone)) != NOWHERE)
+      return home;
+   return lair_corpse_room(ch);
+   }
+
 void make_corpse(struct char_data * ch, struct char_data * killer)
    {
    struct obj_data *corpse, *o;
-   room_rnum corpse_room;
+   room_rnum corpse_room = IN_ROOM(ch);
    struct obj_data *money;
    int i;
    char *buf=get_buffer(512);
@@ -1533,7 +1564,10 @@ void make_corpse(struct char_data * ch, struct char_data * killer)
          }
       else
          {
-         if (ROOM_FLAGGED(ch->in_room, ROOM_HOUSE))
+         /* The room is chosen once: the corpse is laid there below, and the
+            same room is saved, so load_corpses puts it back there. */
+         corpse_room = player_corpse_room(ch);
+         if (IN_ROOM(ch) != NOWHERE && ROOM_FLAGGED(IN_ROOM(ch), ROOM_HOUSE))
             {
             SET_BIT(GET_OBJ_EXTRA(corpse), ITEM_NPC_CORPSE);
             GET_OBJ_VROOM(corpse) = NOWHERE;
@@ -1541,7 +1575,7 @@ void make_corpse(struct char_data * ch, struct char_data * killer)
          else
             {
             SET_BIT(GET_OBJ_EXTRA(corpse), ITEM_PC_CORPSE);
-            GET_OBJ_VROOM(corpse) = GET_ROOM_VNUM(ch->in_room);
+            GET_OBJ_VROOM(corpse) = corpse_room == NOWHERE ? NOWHERE : GET_ROOM_VNUM(corpse_room);
             }
          GET_OBJ_TIMER(corpse) = max_pc_corpse_time;
          }
@@ -1635,8 +1669,8 @@ void make_corpse(struct char_data * ch, struct char_data * killer)
          }
 
       if (!IS_NPC(ch) && (IN_ROOM(ch) == NOWHERE || IN_ROOM(ch) == 0)) {
-	obj_to_room(corpse, real_room(3054));
-	mudlogf(NRM, LVL_IMMORT, TRUE, "RIP: %s died at room #%ld(%s), moved corpse to room 3054 instead.", GET_NAME(ch), IN_ROOM(ch), world[IN_ROOM(ch)].name);
+	mudlogf(NRM, LVL_IMMORT, TRUE, "RIP: %s died at room #%ld(%s), moved corpse to room 3054 instead.", GET_NAME(ch), IN_ROOM(ch),
+	        IN_ROOM(ch) == NOWHERE ? "nowhere" : world[IN_ROOM(ch)].name);
       }
       /*
       else if (!IS_NPC(ch) && REMORT_LEVEL(ch) == 0 && GET_LEVEL(ch) <= 20) {
@@ -1647,11 +1681,18 @@ void make_corpse(struct char_data * ch, struct char_data * killer)
        }
       } else {
       }*/
-      corpse_room = lair_corpse_room(ch);
-      if (corpse_room != IN_ROOM(ch))
+      if (!IS_NPC(ch) && corpse_room != IN_ROOM(ch) && IN_ROOM(ch) != NOWHERE && IN_ROOM(ch) != 0)
          {
-         act("$n's corpse is cast out of the lair.", TRUE, ch, 0, 0, TO_ROOM);
-         send_to_char(ch, "Your corpse is cast out of the lair, into the next room.\r\n");
+         if (ROOM2_FLAGGED(corpse_room, ROOM2_CORPSE_HOME))
+            {
+            act("$n's corpse is borne away.", TRUE, ch, 0, 0, TO_ROOM);
+            send_to_char(ch, "Your corpse is borne away to %s.\r\n", world[corpse_room].name);
+            }
+         else
+            {
+            act("$n's corpse is cast out of the lair.", TRUE, ch, 0, 0, TO_ROOM);
+            send_to_char(ch, "Your corpse is cast out of the lair, into the next room.\r\n");
+            }
          }
       obj_to_room(corpse, corpse_room);
 
