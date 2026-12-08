@@ -104,6 +104,7 @@
 #define ROOM2_GRAFFITI          (1 << 3)  /* Room can be graffiti'd. */
 #define ROOM2_PLAYER_SHOP       (1 << 4) /* room is a player's shop. */
 #define ROOM2_LAIR              (1 << 5) /* boss lair: no flee, no teleport */
+#define ROOM2_CORPSE_HOME       (1 << 6) /* a player who dies in this zone is laid here */
 
 /* Room affections: used in room_data.affected */
 /* temporarily unavailable, pending code additions- nomikos 1/1/03 */
