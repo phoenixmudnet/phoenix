@@ -3721,6 +3721,100 @@ static int areas_refuses(struct char_data *ch, room_rnum from, room_rnum to, int
   return 0;
 }
 
+int has_key(struct char_data *ch, obj_vnum key);
+
+/* A door that is closed and locked, with its key not in hand (do_gen_door's
+ * rule: a nohassle immortal needs none). */
+static int areas_door_bars(struct char_data *ch, room_rnum from, int dir)
+{
+  struct room_direction_data *ex = world[from].dir_option[dir];
+
+  if (!IS_SET(ex->exit_info, EX_CLOSED) || !IS_SET(ex->exit_info, EX_LOCKED))
+    return 0;
+  if (!IS_NPC(ch) && PRF_FLAGGED(ch, PRF_NOHASSLE))
+    return 0;
+  return !has_key(ch, ex->key);
+}
+
+/* The sweep areas <level> and guildmaster walk, from the character's room,
+ * keeping parents. It goes round a door locked against this character: only
+ * when the open ways run dry does it take the locked doors it met, in the
+ * order met, and go on from their far sides. lockstep[] marks a room entered
+ * through one. queue[] ends up holding every room reached, in the order
+ * reached; the count is returned. prev[] must come in as NOWHERE. */
+static int areas_sweep(struct char_data *ch, room_rnum *queue, room_rnum *prev,
+                       char *stepdir, char *lockstep)
+{
+  int qh = 0, qt = 0, d, i, met, pass;
+  room_rnum cur, to;
+
+  areas_load_unreachable();
+  queue[qt++] = IN_ROOM(ch);
+  prev[IN_ROOM(ch)] = IN_ROOM(ch);
+  for (pass = 0; ; pass = !pass) {
+    /* pass 0 walks on from the queue; pass 1 rereads the rooms already
+     * reached for the locked doors left behind */
+    met = qt;
+    for (i = pass ? 0 : qh; i < (pass ? met : qt); i++) {
+      cur = queue[i];
+      for (d = 0; d < NUM_OF_DIRS; d++) {
+        if (world[cur].dir_option[d] == NULL)
+          continue;
+        to = world[cur].dir_option[d]->to_room;
+        if (to == NOWHERE || to < 0 || to > top_of_world || prev[to] != NOWHERE)
+          continue;
+        if (unreach_flags && unreach_flags[to])   /* no mortal entrance -- never route through */
+          continue;
+        if (areas_door_bars(ch, cur, d) != pass)
+          continue;
+        if (areas_refuses(ch, cur, to, d))       /* turns THIS player back */
+          continue;
+        prev[to] = cur;
+        stepdir[to] = d;
+        lockstep[to] = pass;
+        queue[qt++] = to;
+      }
+    }
+    if (!pass)
+      qh = qt;
+    else if (qt == met)
+      break;
+  }
+  return qt;
+}
+
+/* Fold the walk to `dest` into "4s 2w u", with "[locked door]" before a step
+ * through a door areas_sweep could not go round. */
+static void areas_route(struct char_data *ch, room_rnum dest, room_rnum *prev,
+                        char *stepdir, char *lockstep, char *route, size_t len)
+{
+  static const char *dabbr[] = { "n", "e", "s", "w", "u", "d" };
+  int nsteps = 0, run, j, dir, rl;
+  char steps[64];
+  room_rnum path[512], cur;
+
+  for (cur = dest; cur != IN_ROOM(ch) && nsteps < 512; cur = prev[cur])
+    path[nsteps++] = cur;
+  route[0] = '\0';
+  for (j = nsteps - 1; j >= 0; ) {
+    dir = stepdir[path[j]];
+    if (lockstep[path[j]] && strlen(route) + 14 < len - 1)
+      strcat(route, "[locked door] ");
+    run = 1;
+    j--;
+    while (j >= 0 && stepdir[path[j]] == dir && !lockstep[path[j]]) { run++; j--; }
+    if (run > 1)
+      sprintf(steps, "%d%s ", run, dabbr[dir]);
+    else
+      sprintf(steps, "%s ", dabbr[dir]);
+    if (strlen(route) + strlen(steps) < len - 1)
+      strcat(route, steps);
+  }
+  rl = strlen(route);   /* built by appending "<dir> ", so drop the trailing space */
+  if (rl > 0 && route[rl - 1] == ' ')
+    route[rl - 1] = '\0';
+}
+
 int guild_finder(struct char_data *ch, mob_rnum *mobs, room_rnum *rooms, int max);
 
 /* guildmaster: where this character's guildmaster is, for anyone below level
@@ -3735,11 +3829,10 @@ ACMD(do_guildmaster)
 {
   mob_rnum mobs[GUILDMASTER_FOUND];
   room_rnum rooms[GUILDMASTER_FOUND];
-  int found, i, d, qh = 0, qt = 0, shown = 0, used[GUILDMASTER_FOUND];
+  int found, i, shown = 0, used[GUILDMASTER_FOUND];
   int top = top_of_world + 1;
-  room_rnum *queue, *prev, cur, to;
-  char *stepdir, buf[MAX_STRING_LENGTH], row[640], route[256];
-  static const char *dabbr[] = { "n", "e", "s", "w", "u", "d" };
+  room_rnum *queue, *prev, cur;
+  char *stepdir, *lockstep, buf[MAX_STRING_LENGTH], row[1400], route[1024];
 
   if (IS_NPC(ch) || IN_ROOM(ch) == NOWHERE)
     return;
@@ -3756,28 +3849,10 @@ ACMD(do_guildmaster)
   CREATE(queue, room_rnum, top);
   CREATE(prev, room_rnum, top);
   CREATE(stepdir, char, top);
+  CREATE(lockstep, char, top);
   for (i = 0; i < top; i++)
     prev[i] = NOWHERE;
-  areas_load_unreachable();
-  queue[qt++] = IN_ROOM(ch);
-  prev[IN_ROOM(ch)] = IN_ROOM(ch);
-  while (qh < qt) {
-    cur = queue[qh++];
-    for (d = 0; d < NUM_OF_DIRS; d++) {
-      if (world[cur].dir_option[d] == NULL)
-        continue;
-      to = world[cur].dir_option[d]->to_room;
-      if (to == NOWHERE || to < 0 || to > top_of_world || prev[to] != NOWHERE)
-        continue;
-      if (unreach_flags && unreach_flags[to])
-        continue;
-      if (areas_refuses(ch, cur, to, d))
-        continue;
-      prev[to] = cur;
-      stepdir[to] = d;
-      queue[qt++] = to;
-    }
-  }
+  areas_sweep(ch, queue, prev, stepdir, lockstep);
 
   sprintf(buf, "Your guildmaster at level %d, nearest first:\r\n\r\n", GET_LEVEL(ch));
   for (i = 0; i < found; i++)
@@ -3802,29 +3877,7 @@ ACMD(do_guildmaster)
     used[best] = 1;
 
     {
-      int nsteps = 0, run, j;
-      char steps[512];
-      room_rnum path[512];
-
-      for (cur = rooms[best]; cur != IN_ROOM(ch) && nsteps < 512; cur = prev[cur])
-        path[nsteps++] = cur;
-      route[0] = '\0';
-      for (j = nsteps - 1; j >= 0; ) {
-        int dir = stepdir[path[j]];
-        run = 0;
-        while (j >= 0 && stepdir[path[j]] == dir) { run++; j--; }
-        if (run > 1)
-          sprintf(steps, "%d%s ", run, dabbr[dir]);
-        else
-          sprintf(steps, "%s ", dabbr[dir]);
-        if (strlen(route) + strlen(steps) < sizeof(route) - 1)
-          strcat(route, steps);
-      }
-      {
-        int rl = strlen(route);
-        if (rl > 0 && route[rl - 1] == ' ')
-          route[rl - 1] = '\0';
-      }
+      areas_route(ch, rooms[best], prev, stepdir, lockstep, route, sizeof(route));
       sprintf(row, "  %s, %s, %s\r\n      Path: %s\r\n",
               mob_proto[mobs[best]].player.short_descr, world[rooms[best]].name,
               zone_table[world[rooms[best]].zone].name, *route ? route : "(here)");
@@ -3849,17 +3902,17 @@ ACMD(do_guildmaster)
   free(queue);
   free(prev);
   free(stepdir);
+  free(lockstep);
 }
 
 void areas_for_level(struct char_data *ch, int level, const char *name)
 {
   struct area_row *rows;
-  int nrows, i, d, hops, qh = 0, qt = 0;
+  int nrows, i, hops, qt;
   room_rnum *queue, *prev, cur, to;
-  char *stepdir, buf[MAX_STRING_LENGTH], row[640], route[256];
+  char *stepdir, *lockstep, buf[MAX_STRING_LENGTH], row[1400], route[1024];
   int *zone_room, *zone_hops, shown = 0, suited = 0;
   int top = top_of_world + 1;
-  static const char *dabbr[] = { "n", "e", "s", "w", "u", "d" };
 
   if (IN_ROOM(ch) == NOWHERE)
     return;
@@ -3875,6 +3928,7 @@ void areas_for_level(struct char_data *ch, int level, const char *name)
   CREATE(queue, room_rnum, top);
   CREATE(prev, room_rnum, top);
   CREATE(stepdir, char, top);
+  CREATE(lockstep, char, top);
   CREATE(zone_room, int, top_of_zone_table + 1);
   CREATE(zone_hops, int, top_of_zone_table + 1);
   for (i = 0; i < top; i++)
@@ -3883,33 +3937,18 @@ void areas_for_level(struct char_data *ch, int level, const char *name)
     zone_room[i] = NOWHERE;
 
   /* One sweep, keeping parents, so a real turn-by-turn route can be rebuilt
-   * for the handful of rows actually shown. */
-  areas_load_unreachable();
-  queue[qt++] = IN_ROOM(ch);
-  prev[IN_ROOM(ch)] = IN_ROOM(ch);
-  while (qh < qt) {
-    cur = queue[qh++];
-    if (cur != IN_ROOM(ch) && zone_room[world[cur].zone] == NOWHERE) {
-      zone_room[world[cur].zone] = cur;
-      hops = 0;
-      for (to = cur; to != IN_ROOM(ch); to = prev[to])
-        hops++;
-      zone_hops[world[cur].zone] = hops;
-    }
-    for (d = 0; d < NUM_OF_DIRS; d++) {
-      if (world[cur].dir_option[d] == NULL)
-        continue;
-      to = world[cur].dir_option[d]->to_room;
-      if (to == NOWHERE || to < 0 || to > top_of_world || prev[to] != NOWHERE)
-        continue;
-      if (unreach_flags && unreach_flags[to])   /* no mortal entrance -- never route through */
-        continue;
-      if (areas_refuses(ch, cur, to, d))       /* turns THIS player back */
-        continue;
-      prev[to] = cur;
-      stepdir[to] = d;
-      queue[qt++] = to;
-    }
+   * for the handful of rows actually shown. A zone's way in is the first of
+   * its rooms the sweep reached. */
+  qt = areas_sweep(ch, queue, prev, stepdir, lockstep);
+  for (i = 1; i < qt; i++) {
+    cur = queue[i];
+    if (zone_room[world[cur].zone] != NOWHERE)
+      continue;
+    zone_room[world[cur].zone] = cur;
+    hops = 0;
+    for (to = cur; to != IN_ROOM(ch); to = prev[to])
+      hops++;
+    zone_hops[world[cur].zone] = hops;
   }
 
   /* The filter goes in the HEADER rather than into a second empty-case
@@ -3948,9 +3987,6 @@ void areas_for_level(struct char_data *ch, int level, const char *name)
 
     {
       zone_rnum z;
-      int nsteps = 0, run, j;
-      char steps[512];
-      room_rnum path[512];
 
       for (z = 0; z <= top_of_zone_table; z++)
         if (zone_table[z].number == rows[best].zone)
@@ -3959,26 +3995,7 @@ void areas_for_level(struct char_data *ch, int level, const char *name)
       /* Rebuild the path, then fold runs: s s s s w w u -> "4s 2w u". A
        * playtester once read "head south, 11 rooms" as a compass bearing and
        * walked into open wilderness; a route must print as a route. */
-      for (cur = zone_room[z]; cur != IN_ROOM(ch) && nsteps < 512; cur = prev[cur])
-        path[nsteps++] = cur;
-      route[0] = '\0';
-      for (j = nsteps - 1; j >= 0; ) {
-        int dir = stepdir[path[j]];
-        run = 0;
-        while (j >= 0 && stepdir[path[j]] == dir) { run++; j--; }
-        if (run > 1)
-          sprintf(steps, "%d%s ", run, dabbr[dir]);
-        else
-          sprintf(steps, "%s ", dabbr[dir]);
-        if (strlen(route) + strlen(steps) < sizeof(route) - 1)
-          strcat(route, steps);
-      }
-
-      {  /* built by appending "<dir> ", so drop the trailing space */
-        int rl = strlen(route);
-        if (rl > 0 && route[rl - 1] == ' ')
-          route[rl - 1] = '\0';
-      }
+      areas_route(ch, zone_room[z], prev, stepdir, lockstep, route, sizeof(route));
 
       /* The zone's top mob level used to trail the count as ", up to 125".
          It read as a second statistic about the player's own level and
@@ -4014,6 +4031,7 @@ void areas_for_level(struct char_data *ch, int level, const char *name)
   free(queue);
   free(prev);
   free(stepdir);
+  free(lockstep);
   free(zone_room);
   free(zone_hops);
 }
