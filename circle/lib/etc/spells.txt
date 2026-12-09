@@ -417,7 +417,7 @@ dragon~
 You feel like yourself again.~
 #68
 pixie dust~
-60 20 2 10 be 0 b
+60 20 2 10 beg 0 b
 0 0 0 39 0 0 0 0 0 0 0 29 0 0 0 29 0 0 0
 1 5
 You feel like yourself again.~
