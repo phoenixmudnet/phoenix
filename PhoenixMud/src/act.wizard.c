@@ -4400,18 +4400,13 @@ ACMD(do_wizutil)
     * than dropping everything: the destructive reading of a one-word command
     * should not be the default one. `all` is the explicit way to say it.
     * Immortals share the same shape (see SCMD_UNAFFECT below); the only
-    * difference is scope -- they may take anything, from anyone. */
-   if (GET_LEVEL(ch) < LVL_DGOD)
+    * difference is scope -- they may take anything, from anyone.
+    * Only unaffect: freeze, thaw, mute, pardon and notitle keep their
+    * cmd_info levels (LVL_FREEZE, LVL_SERP, LVL_DETY), as in 4.1. */
+   if (GET_LEVEL(ch) < LVL_DGOD && subcmd == SCMD_UNAFFECT)
       {
       int sn;
 
-      if (subcmd != SCMD_UNAFFECT)
-         {
-         send_to_char(ch,"Huh?!?\r\n");
-         release_buffer(buf);
-         release_buffer(arg);
-         return;
-         }
       skip_spaces(&argument);
       if (!*argument)
          {
