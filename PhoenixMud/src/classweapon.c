@@ -3549,22 +3549,34 @@ ACMD(do_classweapon)
    half_chop(argument, a1, rest);
    if (!*a1)
       {
-      send_to_char(ch, "&cThe class weapons (a Hero's, bound; grows by hits (%d), attack spells "
-                   "(%d) and heals (%d) at %d mana or more, in hand, at most %d a MUD hour; "
-                   "a lock %d%% a level, %d in a hundred; the essence comes from a "
-                   "locked weapon's boss, slain):&n\r\n", POINTS_PER_HIT, POINTS_PER_CAST,
-                   POINTS_PER_HEAL, CAST_MANA_FULL, POINTS_PER_MUD_HOUR,
-                   (int)cw_floor(cw_chance * 100 + 0.5), cw_max_per_100);
+      send_to_char(ch, "&cThe class weapons (a Hero's, bound, grows by hits (%d), attack spells "
+                   "(%d) and heals (%d) at %d mana or more, in hand, at most %d a MUD hour, "
+                   "banked (at most %d) and paid at the next kill as its experience scales, "
+                   "then by remort tier; a checkpoint %d%% a level, %d in a hundred; the "
+                   "essence comes only from a locked weapon's boss and only unlocks):&n\r\n",
+                   POINTS_PER_HIT, POINTS_PER_CAST, POINTS_PER_HEAL, CAST_MANA_FULL,
+                   POINTS_PER_MUD_HOUR, BANK_MAX, (int)cw_floor(cw_chance * 100 + 0.5),
+                   cw_max_per_100);
       r = real_object(cw_essence);
-      send_to_char(ch, " essence [%ld] %s\r\n", cw_essence,
-                   cw_essence > 0 && r >= 0 ? obj_proto[r].short_description : "(none set)");
+      if (cw_essence > 0)
+         send_to_char(ch, " essence [%ld] %s\r\n", cw_essence,
+                      r >= 0 ? obj_proto[r].short_description : "(not in the world)");
+      else
+         send_to_char(ch, " essence [-] (none set: classweapon essence <vnum>)\r\n");
+      n = 0;
       for (c = 0; c < NUM_CLASSES; c++)
          if (cw_first[c] > 0)
             {
             r = real_object(cw_first[c]);
             send_to_char(ch, " %-12s [%ld] %s\r\n", pc_class_types[c], cw_first[c],
                          r >= 0 ? obj_proto[r].short_description : "(not in the world)");
+            n++;
             }
+      if (!n)
+         send_to_char(ch, " (no class weapon set)\r\n");
+      send_to_char(ch, "\r\nclassweapon <class> first <vnum>|none; classweapon essence "
+                   "<vnum>|none; classweapon checkpoint <chance> <maxPer100>; classweapon "
+                   "reissue <player>\r\n");
       }
    else if (!str_cmp(a1, "reissue"))
       {
