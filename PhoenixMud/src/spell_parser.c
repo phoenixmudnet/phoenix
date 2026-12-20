@@ -1494,8 +1494,37 @@ int tarbit_to_findbit(int spellnum)
    }
 
 /*
- * mag_objectmagic: This is the entry-point for all magic items.  This should 
- * only be called by the 'quaff', 'use', 'recite', 'swallow' etc. routines. 
+ * do_cast's offensive spell check, for a staff or a wand: a harmful spell
+ * does not go from one player to another unless both are flagged PK and
+ * within ten levels, the target is a killer, or the room or zone is PKILL.
+ * A charmed mobile is held to it as its master would be.
+ */
+static int item_spell_spares_player(struct char_data *ch,
+                                    struct char_data *tch, int spellnum)
+   {
+   if (tch == ch || IS_NPC(tch))
+      return (FALSE);
+   if (IS_NPC(ch) && !AFF_FLAGGED(ch, AFF_CHARM))
+      return (FALSE);
+   if (!IS_SET(spells[spellnum].violent, VIOLENT) &&
+       spellnum != SPELL_PIXIE_DUST && spellnum != SPELL_BLINDNESS &&
+       spellnum != SPELL_DISPEL_MAGIC)
+      return (FALSE);
+   if (PLR_FLAGGED(ch, PLR_PK) && PLR_FLAGGED(tch, PLR_PK) &&
+       abs(GET_LEVEL(ch) - GET_LEVEL(tch)) <= 10)
+      return (FALSE);
+   if (PLR_FLAGGED(tch, PLR_KILLER))
+      return (FALSE);
+   if (ROOM_FLAGGED(IN_ROOM(tch), ROOM_PKILL) || Z_FLAGGED(IN_ROOM(tch), Z_PKILL))
+      return (FALSE);
+   if (!IS_NPC(ch) && GET_LEVEL(ch) >= LVL_IMMORT)
+      return (FALSE);
+   return (TRUE);
+   }
+
+/*
+ * mag_objectmagic: This is the entry-point for all magic items.  This should
+ * only be called by the 'quaff', 'use', 'recite', 'swallow' etc. routines.
  * 
  * For reference, object values 0-3: 
  * staff  - [0] level [1] max charges [2] num charges [3] spell num 
@@ -1572,11 +1601,7 @@ void mag_objectmagic(struct char_data * ch, struct obj_data * obj,
                   continue;
                if (!IS_NPC(tch) && GET_INVIS_LEV(tch))
                   continue;
-               if (!IS_NPC(tch) && !PLR_FLAGGED(tch,PLR_KILLER) &&
-                   !(ROOM_FLAGGED(IN_ROOM(tch),ROOM_PKILL) ||
-                   Z_FLAGGED(IN_ROOM(tch),Z_PKILL)) &&
-                   (!PLR_FLAGGED(ch, PLR_PK) && !PLR_FLAGGED(tch, PLR_PK) &&
-                   !(abs(GET_LEVEL(ch)-GET_LEVEL(tch))<=10)))
+               if (item_spell_spares_player(ch, tch, GET_OBJ_VAL(obj, 3)))
                   continue;
 
                if(IS_SET(spells[GET_OBJ_VAL(obj,3)].violent,VIOLENT))
@@ -1652,20 +1677,13 @@ void mag_objectmagic(struct char_data * ch, struct obj_data * obj,
             }
          else
             {
-            if(IS_SET(spells[GET_OBJ_VAL(obj,3)].violent,VIOLENT))
+            if (item_spell_spares_player(ch, tch, GET_OBJ_VAL(obj, 3)))
                {
-               if (!IS_NPC(tch) && !PLR_FLAGGED(tch,PLR_KILLER) &&
-                   !(ROOM_FLAGGED(IN_ROOM(tch),ROOM_PKILL) ||
-                   Z_FLAGGED(IN_ROOM(tch),Z_PKILL)) &&
-                   (!PLR_FLAGGED(ch, PLR_PK) && !PLR_FLAGGED(tch, PLR_PK) &&
-                   !(abs(GET_LEVEL(ch)-GET_LEVEL(tch))<=10))) 
-                  {
-                  act("Pointing $p at $N suddenly doesn't "
-                      "seem like such a good idea.",
-                      FALSE, ch, obj, tch, TO_CHAR);
-                  release_buffer(arg);
-                  return;
-                  }
+               act("Pointing $p at $N suddenly doesn't "
+                   "seem like such a good idea.",
+                   FALSE, ch, obj, tch, TO_CHAR);
+               release_buffer(arg);
+               return;
                }
             act("You point $p at $N.", FALSE, ch, obj, tch, TO_CHAR);
             if ((obj->action_description != NULL)  &&
