@@ -744,7 +744,7 @@ void account_send_roster(struct descriptor_data *d)
             roster_capped_label(nx, sizeof(nx), f.level,
                                 f.player_specials_saved.times_remorted);
          else {
-            int pct = (have <= 0) ? 0 : (have >= need) ? 100 : (int) ((have * 100) / need);
+            int pct = (have <= 0) ? 0 : (have >= need) ? 100 : (int) ((have * 100.0) / need);
             char bar[16];
             int b;
             for (b = 0; b < 10; b++)
