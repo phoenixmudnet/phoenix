@@ -1228,7 +1228,7 @@ int call_magic(struct char_data * caster, struct char_data * cvict,
 
    if (caster && cvict) {
      /*log("%s cast a spell on %s.", GET_NAME(caster), GET_NAME(cvict));*/
-     long id = IS_NPC(caster) ? GET_MOB_RNUM(caster) + 500000 : GET_IDNUM(caster);
+     long id = IS_NPC(caster) ? GET_ID(caster) : GET_IDNUM(caster);
      int i = 0;
      while (i < cvict->num_casters && cvict->casting_on_me[i] != id) {
        i++;
@@ -1935,7 +1935,7 @@ int cast_spell(struct char_data * ch, struct char_data * tch,
    if (tch) {
      tch->num_casters++;
      tch->casting_on_me = (long *)realloc(tch->casting_on_me, tch->num_casters * sizeof(long));
-     long id = IS_NPC(ch) ? GET_MOB_RNUM(ch) + 500000 : GET_IDNUM(ch);
+     long id = IS_NPC(ch) ? GET_ID(ch) : GET_IDNUM(ch);
      tch->casting_on_me[tch->num_casters-1] = id;
      /*log("%s(%ld) is casting a spell on %s.", GET_NAME(ch), id, GET_NAME(tch));*/
    }
